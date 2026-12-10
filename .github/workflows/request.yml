@@ -1,0 +1,373 @@
+name: Request
+
+# Turns a request written in plain words into a change a person can approve.
+#
+# Someone with write access to this repository opens an issue from the form "Ask for a change to
+# the website" and writes what should change ("add this paper: <link>", "Jane graduated and is
+# now at ..."). This workflow drafts the change and opens it as a pull request, linked from the
+# issue. It publishes nothing: the change reaches the website only when a person merges the pull
+# request, and then through the same checks as every other change (see publish.yml).
+#
+# Three jobs, each with only the access it needs:
+#
+# 1. Read. Checks that the issue is a request (it carries the label `request`) and that the
+#    person asking has write access here. Anyone else's issue is left alone, so a stranger
+#    cannot make the model work. Gathers the request and any later notes from people with write
+#    access into one text. No AI, no right to write.
+# 2. Draft. An AI model with no tools reads the request, the public record of any arXiv or DOI
+#    link in it, and the entries it is about, and answers with whole entries in a fixed form. It
+#    is told to ask rather than guess. This is the only job that can reach the model, and it
+#    cannot write to this repository.
+# 3. Propose. A script keeps only whole entries, in the six folders, that pass the content gate
+#    and the content rules, and drops the rest with the reason. What is left is opened as a pull
+#    request; if nothing is left, the reasons and the model's questions are posted on the issue.
+#    This is the only job that can write here, and it cannot reach the model.
+#
+# The scripts live with the website's code, in another repository, and are taken from the
+# version that has passed its tests. No key is stored: see "The connection to the AI model" in
+# this repository's README.
+
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The number of the request (the issue) to draft again
+        required: true
+        type: string
+
+# Each job asks for what it needs and no more.
+permissions: {}
+
+concurrency:
+  # One draft at a time for a request, in order. A run in progress is never cut off half way.
+  group: request-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+env:
+  CODE_REPOSITORY: kevinyjn1/corso-group-lab-website
+  CODE_REF: release
+
+jobs:
+  read:
+    name: Read the request
+    # A new issue is looked at below, where its label is read from GitHub and not from the
+    # event. A label added later counts only if it is the label `request`, and a note only on
+    # an open request, never in the conversation of a pull request.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.action == 'opened') ||
+      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'request') ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'request'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      go: ${{ steps.who.outputs.go }}
+      number: ${{ steps.who.outputs.number }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Everything a person typed is read from GitHub as data, below. Only these values, which
+      # GitHub itself sets, are passed in.
+      NUMBER: ${{ github.event.issue.number || inputs.issue }}
+      EVENT: ${{ github.event_name }}
+      ACTION: ${{ github.event.action }}
+      ACTOR: ${{ github.actor }}
+    steps:
+      - name: Decide whether this is a request from someone who may ask
+        id: who
+        run: |
+          set -euo pipefail
+          stop() {
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          [[ "$NUMBER" =~ ^[0-9]{1,9}$ ]] || stop "\"$NUMBER\" is not the number of an issue."
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+          # Whether an account has write access to this repository.
+          may() {
+            local role
+            role=$(gh api "repos/$GH_REPO/collaborators/$1/permission" --jq '.permission' 2> /dev/null || true)
+            [ "$role" = "admin" ] || [ "$role" = "write" ]
+          }
+
+          gh api "repos/$GH_REPO/issues/$NUMBER" > issue.json
+          [ "$(jq -r 'has("pull_request")' issue.json)" = "false" ] || stop "Number $NUMBER is a pull request, not a request."
+          [ "$(jq -r '.state' issue.json)" = "open" ] || stop "Request $NUMBER is closed."
+          [ "$(jq -r '[.labels[].name] | index("request") != null' issue.json)" = "true" ] || stop "Issue $NUMBER does not carry the label \"request\"."
+
+          # An issue opened from the form arrives with its label, and GitHub may report that as
+          # two events, "opened" and "labeled". Exactly one of the two runs drafts it: the run
+          # for the new issue when the label came with the issue, the run for the label when a
+          # person added the label afterwards. Both decide from the same record, the time the
+          # label was last added, so the order the events arrive in does not matter.
+          if [ "$EVENT" = "issues" ]; then
+            opened=$(date -u -d "$(jq -r '.created_at' issue.json)" +%s)
+            labeled=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/events" \
+              --jq '.[] | select(.event == "labeled" and .label.name == "request") | .created_at' | tail -n 1)
+            later=false
+            if [ -n "$labeled" ] && [ $(( $(date -u -d "$labeled" +%s) - opened )) -gt 3 ]; then later=true; fi
+            if [ "$ACTION" = "opened" ] && [ "$later" = "true" ]; then stop "The label was added after the issue was opened. The run for the label drafts it."; fi
+            if [ "$ACTION" = "labeled" ] && [ "$later" = "false" ]; then stop "The label came with the new issue. The run for the new issue drafts it."; fi
+          fi
+
+          author=$(jq -r '.user.login' issue.json)
+          may "$author" || stop "Request $NUMBER was opened by an account without write access to this repository, so it was not drafted."
+          if [ "$EVENT" = "issue_comment" ]; then
+            [[ "$ACTOR" != *"[bot]" ]] || stop "A note from a robot does not start a draft."
+            may "$ACTOR" || stop "The note was written by an account without write access to this repository, so nothing was drafted."
+          fi
+
+          # The request is the issue's text, followed by later notes from people with write
+          # access. Notes from anyone else, and from robots, are left out. The text names no
+          # account: who asked stays on GitHub and is not part of what the model reads.
+          gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            | jq -c '.[] | select(.user.type != "Bot") | {login: .user.login, body: (.body // "")}' > notes.jsonl
+          ok='[]'
+          for login in $(jq -r '.login' notes.jsonl | sort -u); do
+            if may "$login"; then ok=$(jq -c --arg login "$login" '. + [$login]' <<< "$ok"); fi
+          done
+          mkdir request
+          # The form's own hint is an HTML comment with examples in it. It is not part of the
+          # request, so comments are taken out before anything reads the text.
+          jq -n --slurpfile issue issue.json --slurpfile notes notes.jsonl --argjson ok "$ok" '
+            def said: gsub("<!--[\\s\\S]*?-->"; "") | gsub("^\\s+|\\s+$"; "");
+            $issue[0] as $i
+            | ($notes
+                | map(select(.login as $l | $ok | index($l) != null) | .body |= said)
+                | map(select(.body != ""))) as $kept
+            | {
+                number: $i.number,
+                title: (($i.title // "") | .[0:300]),
+                by: $i.user.login,
+                text: (
+                  [($i.body // "") | said] + ($kept | map("A later note:\n\(.body)"))
+                  | join("\n\n") | .[0:20000]
+                )
+              }' > request/request.json
+          [ -n "$(jq -r '.text' request/request.json)" ] || stop "Request $NUMBER has no text yet. Write what should change in a note on the issue."
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          echo "Request $NUMBER, from $author, with $(jq 'length' <<< "$ok") other people's notes counted." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.who.outputs.go == 'true'
+        with:
+          name: request
+          path: request
+          retention-days: 30
+
+  draft:
+    name: Ask the AI model to draft the change
+    needs: read
+    if: needs.read.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Lets this job, and no other, ask GitHub to vouch for it.
+      id-token: write
+    steps:
+      - name: Get the website's code
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CODE_REPOSITORY }}
+          ref: ${{ env.CODE_REF }}
+          path: site
+          persist-credentials: false
+
+      - name: Get the content
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: incoming
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install what the code needs
+        working-directory: site
+        run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: request
+          path: request
+
+      - name: Keep only the files the website knows
+        working-directory: site
+        run: node scripts/content-gate.mjs ../incoming ../request/content
+
+      - name: Draft
+        working-directory: site
+        env:
+          # The only step in this workflow that can sign in to the model. These are IDs, not
+          # secrets: they work only together with a token that GitHub issues to this job, for
+          # this repository's main branch, and that the code asks for when it signs in.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          # Optional: a repository variable naming another model than the one in the code.
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
+        run: |
+          set -o pipefail
+          node scripts/review/request.mjs draft --content ../request/content --request ../request/request.json --out ../drafted | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: drafted
+          path: |
+            request
+            drafted
+          retention-days: 30
+
+  propose:
+    name: Check the draft and open the pull request
+    needs: [read, draft]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ needs.read.outputs.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Get the website's code
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CODE_REPOSITORY }}
+          ref: ${{ env.CODE_REF }}
+          path: site
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install what the code needs
+        working-directory: site
+        run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: drafted
+          path: work
+
+      - name: Check the draft and write the pull request
+        working-directory: site
+        env:
+          NO_COLOR: '1'
+        run: |
+          set -o pipefail
+          node scripts/review/request.mjs apply --content ../work/request/content --request ../work/request/request.json \
+            --answer ../work/drafted/answer.json --status ../work/drafted/status.json --run "$RUN_URL" --out ../proposed \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # From here on, only Git and GitHub's own command line run. The content is checked out
+      # last, so that nothing installed above ever sees the right to write to it.
+      - name: Get the content
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: incoming
+
+      - name: Open the pull request, or answer on the issue
+        run: |
+          set -euo pipefail
+          kind=$(cat proposed/kind.txt)
+          if [ "$kind" != "pr" ]; then
+            gh issue comment "$NUMBER" --body-file proposed/comment.md
+            echo "Nothing to propose. The reasons were posted on request $NUMBER." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          title=$(cat proposed/title.txt)
+          branch="request/$NUMBER-run-$GITHUB_RUN_NUMBER"
+          # Earlier drafts of this request that are still open. This one replaces them.
+          old=$(gh pr list --state open --json number,headRefName --jq ".[] | select(.headRefName | startswith(\"request/$NUMBER-run-\")) | .number")
+
+          cd incoming
+          git switch --create "$branch"
+          if [ -d ../proposed/files ]; then cp -R ../proposed/files/. .; fi
+          # Entries to remove. Each line is checked again here: one entry, in one of the six folders.
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            [[ "$path" =~ ^(publications|people|media|resources|courses|areas)/[a-z0-9][a-z0-9-]*\.yaml$ ]] || { echo "Refusing to remove \"$path\"."; exit 1; }
+            git rm --quiet --ignore-unmatch -- "$path"
+          done < ../proposed/removed.txt
+          git add -- publications people media resources courses areas
+          if git diff --cached --quiet; then
+            cd ..
+            {
+              echo "The website already says what this request asks for, so there is nothing to change."
+              echo
+              echo "If that is not right, say what is missing in a note here and it will be drafted again."
+            } > same.md
+            gh issue comment "$NUMBER" --body-file same.md
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "$title"
+          git push --quiet origin "$branch"
+          cd ..
+
+          if new=$(gh pr create --head "$branch" --base main --title "$title" --body-file proposed/body.md 2> pr-error.txt); then
+            where="The pull request: $new"
+          else
+            # This repository does not let workflows open pull requests (Settings, Actions,
+            # General, "Allow GitHub Actions to create and approve pull requests"). The draft is
+            # then a branch, with a link that opens the pull request in one click.
+            cat pr-error.txt
+            new="$GITHUB_SERVER_URL/$GH_REPO/compare/main...$branch?expand=1"
+            where="The pull request is not open yet. To open it, follow this link and press \"Create pull request\": $new"
+          fi
+          {
+            cat proposed/comment.md
+            echo
+            echo "$where"
+          } > reply.md
+          gh issue comment "$NUMBER" --body-file reply.md
+          echo "Opened the draft: $new" >> "$GITHUB_STEP_SUMMARY"
+
+          for number in $old; do
+            gh pr close "$number" --comment "A newer draft of this request replaces this one: $new. This branch is kept, in case entries were corrected on it."
+          done
+
+  tell:
+    # A request that could not be drafted must not fail silently.
+    name: Say so if the request could not be drafted
+    needs: [read, draft, propose]
+    if: always() && needs.read.outputs.go == 'true' && (needs.draft.result == 'failure' || needs.propose.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ needs.read.outputs.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Answer on the issue
+        run: |
+          echo "This request could not be drafted: the run stopped before it finished. Nothing on the website changed. The manager can start it again under Actions, Request, Run workflow. The log is here: $RUN_URL" > body.md
+          gh issue comment "$NUMBER" --body-file body.md

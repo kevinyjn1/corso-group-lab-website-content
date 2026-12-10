@@ -13,17 +13,23 @@ name: Monthly review
 #    belongs to, which of the site's venues it appeared at, whether an item is really about the
 #    group, and one sentence on what a talk is about. The model has no tools: it cannot open a
 #    web page, read a file, or run anything. Every fact in a draft entry is copied from its
-#    source by a script. This is the only step that holds the AI key.
+#    source by a script. This is the only step that can reach the model.
 # 3. Propose. The drafts are put through the same two checks every publish runs, and what
 #    passes is opened as a pull request (or, when there is nothing to add, as an issue) that
 #    lists each entry with its source, the links that no longer work, and the entries that may
 #    be out of date. Merging the pull request publishes the entries. Closing it does nothing.
 #
-# The scripts live with the website's code, which the editing tool cannot reach, and are taken
-# from the version that has passed its tests. The content is always read from `main`.
+# The scripts live with the website's code, in another repository, and are taken from the
+# version that has passed its tests. The content is always read from `main`.
 #
-# The key: Settings, Secrets and variables, Actions, `ANTHROPIC_API_KEY`. Without it the review
-# still runs, and lists what it found without drafting entries.
+# No key is stored. The draft job is allowed to ask GitHub for a short-lived token that says
+# which repository and branch is running, and the Claude API exchanges it for a pass that lasts
+# minutes (workload identity federation). The code asks for a new token each time it signs in.
+# The rule that allows this is made once in the Claude Console, for this repository's main
+# branch, and its two IDs, which are not secrets, are the repository variables
+# `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (Settings, Secrets and
+# variables, Actions, Variables). Without them the review still runs, and lists what it found
+# without drafting entries.
 #
 # A rehearsal ("Run workflow", tick the box) is the test of all of it on a day when nothing new
 # has been published: the newest papers are hidden from the copy of the content the review
@@ -57,9 +63,8 @@ jobs:
   find:
     name: Look for what is new or out of date
     # A run spends a little money on the AI model, so only the schedule and this repository's
-    # owner may start one. The editing tool can start workflows but is not the owner. When the
-    # repository moves to an organization, put the manager's GitHub name here in place of
-    # `github.repository_owner`.
+    # owner may start one. When the repository moves to an organization, put the manager's
+    # GitHub name here in place of `github.repository_owner`.
     if: github.event_name == 'schedule' || github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -119,6 +124,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      # Lets this job, and no other, ask GitHub to vouch for it.
+      id-token: write
     steps:
       - name: Get the website's code
         uses: actions/checkout@v7
@@ -146,8 +153,13 @@ jobs:
       - name: Draft
         working-directory: site
         env:
-          # The only step in this workflow that is given the key.
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The only step in this workflow that can sign in to the model. These are IDs, not
+          # secrets: they work only together with a token that GitHub issues to this job, for
+          # this repository's main branch, and that the code asks for when it signs in.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           # Optional: a repository variable naming another model than the one in the code.
           REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: |

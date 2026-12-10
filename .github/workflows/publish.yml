@@ -6,7 +6,7 @@ name: Publish
 # The website's code lives in another repository. This workflow takes the code, hands it the
 # content, checks the result, and publishes it. It runs:
 #
-# - whenever the content changes (someone saved a form in the editor),
+# - whenever the content changes (a change or a pull request was merged into `main`),
 # - when someone presses "Run workflow" on this page, and
 # - once a night, to pick up changes to the website's code. A nightly run that finds nothing new
 #   stops after a few seconds.
@@ -232,7 +232,7 @@ jobs:
               echo "The publish stopped before the website could be updated."
             fi
             echo
-            echo "The website still shows what it showed before. Fix the entry in the editor and save it again; that starts a new publish. The full log is here: $RUN_URL"
+            echo "The website still shows what it showed before. Fix the entry and save it again; that starts a new publish. The full log is here: $RUN_URL"
           } > body.md
           open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then

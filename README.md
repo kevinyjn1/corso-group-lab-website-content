@@ -7,22 +7,54 @@ code live in [another repository](https://github.com/kevinyjn1/corso-group-lab-w
 When anything here changes, the website is rebuilt and published by itself, usually within three
 minutes.
 
-## Editing the website
+## Changing the website
 
-You do not need to know anything on this page to edit the site. Open the editor, change a form,
-and save:
+There are three ways. All of them end the same way: a change to a file in this repository, which
+is checked and then published.
 
-**<https://app.pagescms.org/kevinyjn1/corso-group-lab-website-content>**
+### 1. Ask in plain words
 
-- **Signing in.** The website's manager invites you by email. Open the editor, enter that email
-  address, and type in the six-digit code it sends you. No password, no GitHub account.
-- **Adding something.** Choose a list on the left (Publications, People, Talks, press, and essays,
-  Code and data, Courses), start a new entry, fill in the form, and save. Boxes that do not
-  apply can stay empty.
-- **Changing something.** Find the entry with the search box, open it, change it, and save.
-- **When someone graduates or leaves.** Open their entry under People, change "In the group now?"
-  to Alumni, and fill in the year. Do not delete them: alumni are listed on the site.
-- **Seeing it live.** Give it three minutes, then reload the website.
+Anyone with write access to this repository can ask for a change the way they would in an email.
+
+1. Open **Issues**, press **New issue**, and choose
+   [**Ask for a change to the website**](https://github.com/kevinyjn1/corso-group-lab-website-content/issues/new?template=request.md).
+2. Write what should change. For example:
+   - "Add this paper: https://arxiv.org/abs/2611.19559"
+   - "Jane Doe defended in May 2026 and is now a research scientist at Example Labs."
+   - "The code link on the 2018 paper on bimodal sparse coding is dead. Remove it."
+3. A few minutes later a pull request appears, linked from the issue, with the change drafted.
+   Open **Files changed** to see exactly what will change, line by line.
+4. Press **Merge pull request**. The website shows the change about three minutes later.
+
+If the draft is not right, say so in a comment on the issue ("the year is 2025, not 2026") and it
+is drafted again. To drop it, close the pull request. Nothing is published until someone merges.
+
+The draft is written by an AI model that is given no tools. It reads the request, the public
+record of any arXiv or DOI link in it, and the entries the request is about, and it proposes
+whole entries. It is told to ask when something is missing rather than guess, and its questions
+come back as a comment on the issue. It can add, change, and remove entries: papers, people,
+talks and press, code and data, courses, and the text of the research areas. It cannot change
+the design, the text of the pages, or pictures. Those are in the code repository, and are for
+the manager.
+
+### 2. Edit an entry yourself
+
+Each entry is one small text file, and GitHub can edit it in the browser.
+
+- **To change an entry**, open its folder (`publications/`, `people/`, and so on), open the file,
+  press the pencil, change the line, and press **Commit changes**.
+- **To add an entry**, open the folder, open a similar entry to copy from, then choose
+  **Add file**, **Create new file**, name it in lower case with hyphens and `.yaml` at the end,
+  paste, change the values, and commit.
+- **When someone graduates or leaves**, open their file under `people/`, change `status` to
+  `alumni`, and fill in the year. Do not delete them: alumni are listed on the site.
+
+A mistake cannot break the website. A change that fails a check is not published, and a note
+says which entry and which line (see below).
+
+### 3. Tell the manager
+
+Send the change to the website's manager, who makes it one of the two ways above.
 
 ### What to write
 
@@ -40,12 +72,12 @@ The site speaks for a research group, and a wrong fact on it is worse than a mis
 
 Before anything is published it is checked. A change that fails a check is not published, and the
 website stays as it was. The usual causes are a link that does not start with `https://` and a
-required box left empty.
+required line left out.
 
 When that happens, a note titled "A change to the website could not be published" appears under
 [Issues](https://github.com/kevinyjn1/corso-group-lab-website-content/issues) and says which entry
-and which box. Fix the entry in the editor and save it again. The note closes by itself once a
-publish goes through.
+and which line. Fix the entry and save it again. The note closes by itself once a publish goes
+through.
 
 ## Managing the website
 
@@ -54,13 +86,12 @@ GitHub account with write access to this repository. It does not take programmin
 
 | To do this | Do this |
 | --- | --- |
-| Let someone edit | In the editor, open **Collaborators** and add their email address. Use their university address. |
-| Stop someone editing | Remove them from **Collaborators**. It takes effect at once. |
+| Let someone change the site | In **Settings**, **Collaborators**, add their GitHub account. They can then ask in plain words, edit entries, and merge. |
+| Stop someone changing the site | Remove them from **Collaborators**. It takes effect at once. |
 | Undo a change | On GitHub, open **Commits**, find the change (each one names who made it), open it, and choose **Revert**. That publishes the earlier version again. |
 | Publish again by hand | Open **Actions**, choose **Publish**, and press **Run workflow**. Do this after the website's code has changed, or wait for the nightly run. |
 | See why a publish failed | Open **Issues**, or the failed run under **Actions**. |
-| Cut the editor off entirely | In GitHub's **Settings**, **GitHub Apps**, suspend or uninstall "Pages CMS". Entries can still be edited as files on GitHub. |
-
+| Draft a request again | Open **Actions**, choose **Request**, press **Run workflow**, and give the issue's number. |
 | Run the monthly review now | Open **Actions**, choose **Monthly review**, and press **Run workflow**. Only the repository's owner can. |
 | Check that the monthly review still works | The same, with **Rehearsal** ticked. It hides the four newest papers from its own copy of the content, and opens an issue that says whether it found them again and how its drafts differ from the entries. Nothing on the website changes. |
 | A nightly or monthly run has stopped | GitHub pauses scheduled runs in a repository that has had no change for 60 days. Open **Actions**, choose the workflow, and press **Enable workflow**. |
@@ -87,30 +118,41 @@ The proposal arrives as a pull request titled "Monthly review, <month>", under
 3. Press **Merge pull request**. The entries are published within three minutes. To decline
    everything, press **Close pull request** instead.
 4. Below the entries are the links that stopped working and the entries that may be out of
-   date. Those are for a person to fix in the editor: the review does not change or remove
-   anything that is already on the site.
+   date. Those are for a person to decide: the review does not change or remove anything that
+   is already on the site. To fix one, ask in plain words (above).
 
 A month with nothing new but something to fix arrives as an issue instead, and a month with
 nothing to say sends nothing. If a proposal is still open when the next month's arrives, the
 newer one replaces it.
 
-The review drafts entries with an AI model, which needs a key: an Anthropic API key stored
-under **Settings**, **Secrets and variables**, **Actions**, as `ANTHROPIC_API_KEY`. It should
-belong to the group, not to one person, and have a monthly spending limit set in the Anthropic
-Console. One run asks the model one question. Without a key, or if the key stops working, the
-review still runs and lists what it found; it only stops drafting the entries, and says so.
+The review drafts entries with an AI model. One run asks the model one question. If the model
+cannot be reached, the review still runs and lists what it found; it only stops drafting the
+entries, and says so.
 
 The review only knows the sources it is given: the indexes, the list of feeds, and the rules
 for what counts as out of date. They are listed, with how to change them, in the
 [code repository](https://github.com/kevinyjn1/corso-group-lab-website#the-monthly-review).
 
-### If the editor shows the forms but will not save
+### The connection to the AI model
 
-A red message that says "Resource not accessible by integration" comes from GitHub, not from the
-form: the editor's app has no right to write to this repository. Signing in to the editor is not
-enough, and the forms still appear because this repository is public. On GitHub, open
-**Settings**, **Applications**, **Pages CMS**, **Configure**, choose **Only select repositories**,
-select this repository and no other, and save. Then reload the editor and save again.
+The monthly review and the plain-words requests ask Anthropic's Claude API. No key is stored
+anywhere. Each time, GitHub vouches for the run ("this is the main branch of this repository"),
+and the Claude API, which has been told once to trust exactly that, hands back a pass that lasts
+ten minutes.
+
+- **Where it is set up.** In the [Claude Console](https://platform.claude.com/), on its
+  **Workload identity** page: one rule for GitHub Actions that names this repository and its
+  `main` branch. The Console account should belong to the group, not to one person, and
+  its workspace should have a monthly spending limit.
+- **What this repository holds.** Two IDs from that rule, under **Settings**, **Secrets and
+  variables**, **Actions**, **Variables**: `ANTHROPIC_FEDERATION_RULE_ID` and
+  `ANTHROPIC_ORGANIZATION_ID` (and `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`
+  if the Console gave them). They are not secrets: they are useless without GitHub's word that
+  the run is this repository's.
+- **If it stops working.** The review or the request says so in plain words and nothing else
+  breaks. The usual causes are a rule that was removed, a spending limit that was reached, or a
+  model that was retired (the message names it; the line to change is in the code repository,
+  `scripts/review/ask.mjs`).
 
 ### Handing the site to the next manager
 
@@ -122,46 +164,51 @@ If the repositories themselves are ever moved to another owner, four things need
 
 1. Change `CODE_REPOSITORY` in `.github/workflows/publish.yml` to the code repository's new name,
    and the links in this file.
-2. Install Pages CMS on this repository under the new owner ("Only select repositories", this one
-   only), and invite the editors again.
+2. Add the people who may change the site as collaborators (or as members with write access).
 3. Publish once by hand. The website's address changes with the owner unless a university name
    already points to it.
-4. For the monthly review: change `CODE_REPOSITORY` in `.github/workflows/monthly-review.yml` the
-   same way, put the manager's GitHub name in the line of that file that says who may start a
-   run, and store the group's key again as the secret `ANTHROPIC_API_KEY` (secrets do not move
-   with a repository).
+4. For the monthly review and the requests: change `CODE_REPOSITORY` in
+   `.github/workflows/monthly-review.yml` and `.github/workflows/request.yml` the same way, and
+   put the manager's GitHub name in the line of the monthly review that says who may start a
+   run. In the Claude Console, change the rule to name the repository's new owner, and check
+   that the IDs are still under this repository's variables.
 
 ## How it is kept safe
 
-The editor is an outside service. It can write to this repository and to nothing else: it is not
-installed on the code repository at all. So this repository is treated as untrusted, and the
-checks are made by the code, which the editor cannot reach.
+The website is static: no server, no logins, no forms. What can go wrong is that its content is
+changed by someone who should not, or by a mistake. So this repository is treated as untrusted,
+and the checks are made by the code, which lives in another repository.
 
 On every publish, in `.github/workflows/publish.yml`:
 
 1. **The content gate** (in the code repository, `scripts/content-gate.mjs`) reads this repository
    and copies only what it recognizes: the six folders, plain `.yaml` files with simple names, each
-   holding one entry of a sane size. Everything else is left behind, including this file and the
-   editor's settings. Nothing here is ever run as a program.
-2. **The content rules** (`src/content.config.ts`) check every box of every entry: text where text
+   holding one entry of a sane size. Everything else is left behind, including this file. Nothing
+   here is ever run as a program.
+2. **The content rules** (`src/content.config.ts`) check every line of every entry: text where text
    belongs, a number where a number belongs, a choice from the list, and links that are ordinary
-   web addresses. A box the site does not know is refused.
+   web addresses. A line the site does not know is refused.
 3. **The site is built and every page is tested**: it loads without an error, shows its pictures,
    fits the screen, links only to real places, and runs no code but the site's own.
 
-Only then is it published, and only from the `main` branch. The worst an intruder with an editor's
-access could do is change words and links, which the history shows and one click undoes.
+Only then is it published, and only from the `main` branch. Only people who were added to this
+repository can change `main`. The worst a mistaken or stolen account could do is change words
+and links, which the history shows and one click undoes.
 
-The monthly review (`.github/workflows/monthly-review.yml`) is held to the same line. It proposes
-and never publishes: its entries reach the site only when a person merges them, and then through
-the three checks above like any other change. Its AI model is given no tools, so it cannot open
-a page, read a file, or run anything; it answers a fixed set of questions, and every fact in an
-entry is copied from the source by a script. The key for the model is the one secret in this
-repository. Only the step that sends the request is given it, and only the schedule or the
-repository's owner can start a run, so the editing tool cannot spend it.
+The two workflows that use an AI model (`monthly-review.yml` and `request.yml`) are held to the
+same line:
 
-`.pages.yml` describes the editor's forms. It makes editing pleasant; it is not a safeguard. The
-three checks above are, and they do not read it.
+- **They propose and never publish.** What they draft reaches the site only when a person merges
+  it, and then through the three checks above like any other change.
+- **The model has no tools.** It cannot open a page, read a file, or run anything. It reads the
+  text it is sent and answers in a fixed form. What it answers is treated as untrusted: a script
+  keeps only whole entries in the six folders that pass the gate and the rules.
+- **No key is stored.** The one job that asks the model signs in through GitHub's word for the
+  run, described above. The job that can write to this repository cannot reach the model, and
+  the job that can reach the model cannot write.
+- **Only the group can spend.** The monthly review runs on its schedule or when the owner starts
+  it. A request is drafted only when the person asking has write access here; anyone else's
+  issue is left alone.
 
 ## The files
 
