@@ -12,6 +12,11 @@ minutes.
 There are three ways. All of them end the same way: a change to a file in this repository, which
 is checked and then published.
 
+The [Website updates page](https://kevinyjn1.github.io/corso-group-lab-website-content/admin/)
+puts the first and the third in one place: it lists the drafts that are waiting for approval,
+shows each one as it will look on the website, and has a box to ask for a change. Its buttons
+open the GitHub pages described below, where you confirm.
+
 ### 1. Ask in plain words
 
 Anyone with write access to this repository can ask for a change the way they would in an email.
