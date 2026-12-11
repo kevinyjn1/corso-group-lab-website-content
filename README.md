@@ -143,12 +143,22 @@ ten minutes.
 - **Where it is set up.** In the [Claude Console](https://platform.claude.com/), on its
   **Workload identity** page: one rule for GitHub Actions that names this repository and its
   `main` branch. The Console account should belong to the group, not to one person, and
-  its workspace should have a monthly spending limit.
-- **What this repository holds.** Two IDs from that rule, under **Settings**, **Secrets and
-  variables**, **Actions**, **Variables**: `ANTHROPIC_FEDERATION_RULE_ID` and
-  `ANTHROPIC_ORGANIZATION_ID` (and `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`
-  if the Console gave them). They are not secrets: they are useless without GitHub's word that
-  the run is this repository's.
+  its workspace should have a monthly spending limit (set on the Console's
+  [Spend limits](https://platform.claude.com/spending/spend-limits) page).
+- **Making the rule again**, in a new account or after it was removed. On the Workload
+  identity page, **Connect workload** asks four things in turn: who vouches (GitHub Actions),
+  the rule (this repository's owner, its full name, and the branch `refs/heads/main`), which
+  workspace and service account the pass is for, and a test. For **Allowed events** choose
+  **Any event**. The other choice, "Only push", is the default and refuses every run here: the
+  review and the requests start on a schedule, by hand, or from an issue, never from a push.
+  The rule still admits only runs on this repository's `main` branch. The last step shows four
+  IDs.
+- **What this repository holds.** Those four IDs, under **Settings**, **Secrets and
+  variables**, **Actions**, **Variables**: `ANTHROPIC_FEDERATION_RULE_ID`,
+  `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`.
+  They are not secrets: they are useless without GitHub's word that the run is this
+  repository's. To test a new rule, run the monthly review by hand with its **Rehearsal** box
+  ticked.
 - **If it stops working.** The review or the request says so in plain words and nothing else
   breaks. The usual causes are a rule that was removed, a spending limit that was reached, or a
   model that was retired (the message names it; the line to change is in the code repository,
