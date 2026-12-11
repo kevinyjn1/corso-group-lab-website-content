@@ -18,7 +18,7 @@ name: Request
 #    link in it, and the entries it is about, and answers with whole entries in a fixed form. It
 #    is told to ask rather than guess. This is the only job that can reach the model, and it
 #    cannot write to this repository.
-# 3. Propose. A script keeps only whole entries, in the six folders, that pass the content gate
+# 3. Propose. A script keeps only whole entries, in the five folders, that pass the content gate
 #    and the content rules, and drops the rest with the reason. What is left is opened as a pull
 #    request; if nothing is left, the reasons and the model's questions are posted on the issue.
 #    This is the only job that can write here, and it cannot reach the model.
@@ -308,13 +308,13 @@ jobs:
           cd incoming
           git switch --create "$branch"
           if [ -d ../proposed/files ]; then cp -R ../proposed/files/. .; fi
-          # Entries to remove. Each line is checked again here: one entry, in one of the six folders.
+          # Entries to remove. Each line is checked again here: one entry, in one of the five folders.
           while IFS= read -r path; do
             [ -n "$path" ] || continue
-            [[ "$path" =~ ^(publications|people|media|resources|courses|areas)/[a-z0-9][a-z0-9-]*\.yaml$ ]] || { echo "Refusing to remove \"$path\"."; exit 1; }
+            [[ "$path" =~ ^(publications|people|media|resources|areas)/[a-z0-9][a-z0-9-]*\.yaml$ ]] || { echo "Refusing to remove \"$path\"."; exit 1; }
             git rm --quiet --ignore-unmatch -- "$path"
           done < ../proposed/removed.txt
-          git add -- publications people media resources courses areas
+          git add -- publications people media resources areas
           if git diff --cached --quiet; then
             cd ..
             {

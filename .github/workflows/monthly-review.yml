@@ -8,7 +8,8 @@ name: Monthly review
 # 1. Look. Plain scripts ask public indexes for new papers that list Prof. Corso as an author,
 #    read a list of feeds for new talks and articles, try every link on the site, and read the
 #    entries for signs of age (a student listed as current past the year they expected to
-#    finish, a course from terms gone by). No AI, no key, and no right to change anything.
+#    finish, a preprint that may have been published since). No AI, no key, and no right to
+#    change anything.
 # 2. Draft. An AI model is asked for the judgment calls: which research areas a new paper
 #    belongs to, which of the site's venues it appeared at, whether an item is really about the
 #    group, and one sentence on what a talk is about. The model has no tools: it cannot open a

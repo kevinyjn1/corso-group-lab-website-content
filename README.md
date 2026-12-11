@@ -1,7 +1,7 @@
 # Corso Group website: the content
 
 This repository holds the words and lists of the Corso Group website: its papers, people, talks,
-releases, courses, and research areas. Each entry is one small text file. The website's design and
+releases, and research areas. Each entry is one small text file. The website's design and
 code live in [another repository](https://github.com/kevinyjn1/corso-group-lab-website).
 
 When anything here changes, the website is rebuilt and published by itself, usually within three
@@ -40,7 +40,7 @@ The draft is written by an AI model that is given no tools. It reads the request
 record of any arXiv or DOI link in it, and the entries the request is about, and it proposes
 whole entries. It is told to ask when something is missing rather than guess, and its questions
 come back as a comment on the issue. It can add, change, and remove entries: papers, people,
-talks and press, code and data, courses, and the text of the research areas. It cannot change
+talks and press, code and data, and the text of the research areas. It cannot change
 the design, the text of the pages, or pictures. Those are in the code repository, and are for
 the manager.
 
@@ -205,7 +205,7 @@ and the checks are made by the code, which lives in another repository.
 On every publish, in `.github/workflows/publish.yml`:
 
 1. **The content gate** (in the code repository, `scripts/content-gate.mjs`) reads this repository
-   and copies only what it recognizes: the six folders, plain `.yaml` files with simple names, each
+   and copies only what it recognizes: the five folders, plain `.yaml` files with simple names, each
    holding one entry of a sane size. Everything else is left behind, including this file. Nothing
    here is ever run as a program.
 2. **The content rules** (`src/content.config.ts`) check every line of every entry: text where text
@@ -231,7 +231,7 @@ same line:
   it, and then through the three checks above like any other change.
 - **The model has no tools.** It cannot open a page, read a file, or run anything. It reads the
   text it is sent and answers in a fixed form. What it answers is treated as untrusted: a script
-  keeps only whole entries in the six folders that pass the gate and the rules.
+  keeps only whole entries in the five folders that pass the gate and the rules.
 - **No key is stored.** The one job that asks the model signs in through GitHub's word for the
   run, described above. The job that can write to this repository cannot reach the model, and
   the job that can reach the model cannot write.
@@ -247,7 +247,6 @@ same line:
 | `people/` | person | current members and alumni |
 | `media/` | talk, podcast, article, or essay | |
 | `resources/` | dataset or software release | |
-| `courses/` | course | |
 | `areas/` | research area | a fixed set of six; their text can change |
 
 A file's name, without `.yaml`, is the entry's address on the site (for example
