@@ -205,6 +205,12 @@ Only then is it published, and only from the `main` branch. Only people who were
 repository can change `main`. The worst a mistaken or stolen account could do is change words
 and links, which the history shows and one click undoes.
 
+A publish replaces the whole site. So that a page someone opened just before a publish is still
+drawn as it was, each publish also carries the style sheets and pictures of the publishes before
+it, for 30 days after they were replaced (in the code repository, `scripts/keep-files.mjs`). It
+fetches them from the live site, only from the one folder that holds such files, and it never
+stops a publish.
+
 The two workflows that use an AI model (`monthly-review.yml` and `request.yml`) are held to the
 same line:
 

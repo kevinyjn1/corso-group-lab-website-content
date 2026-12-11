@@ -160,6 +160,25 @@ jobs:
           CONTENT: ${{ steps.news.outputs.content }}
         run: printf '{"code":"%s","content":"%s"}' "$CODE" "$CONTENT" > site/dist/version.json
 
+      # A page names its style sheets, pictures and clips by a fingerprint of their contents, so
+      # a file that changed has a new name, and a publish replaces the whole site. A browser may
+      # still show a page it kept from before this publish (GitHub Pages lets it keep one for ten
+      # minutes), and that page asks for its files by their old names. Without them it is drawn
+      # with no styles.
+      #
+      # So this fetches from the live site the files the new build no longer has, and puts them
+      # in the build. It also writes kept-files.json, the record the next publish reads. A file
+      # stays online for 30 days after a publish replaces it.
+      #
+      # It never stops a publish. If the live site cannot be read, the build goes out without
+      # the earlier files, and the run carries a warning that says so.
+      - name: Keep the files of earlier publishes online
+        if: steps.news.outputs.publish == 'true'
+        working-directory: site
+        env:
+          LIVE: ${{ steps.pages.outputs.base_url }}
+        run: node scripts/keep-files.mjs dist "$LIVE"
+
       - uses: actions/upload-pages-artifact@v5
         if: steps.news.outputs.publish == 'true'
         with:
