@@ -14,8 +14,10 @@ is checked and then published.
 
 The [Website updates page](https://kevinyjn1.github.io/corso-group-lab-website-content/admin/)
 puts the first and the third in one place: it lists the drafts that are waiting for approval,
-shows each one as it will look on the website, and has a box to ask for a change. Its buttons
-open the GitHub pages described below, where you confirm.
+shows each one as it will look on the website, and has a box to ask for a change. It also says
+when the monthly review last ran and when the next one runs, and **Check again** reads the
+lists from GitHub once more. The buttons that change something open the GitHub pages described
+below, where you confirm.
 
 ### 1. Ask in plain words
 
@@ -91,14 +93,14 @@ GitHub account with write access to this repository. It does not take programmin
 
 | To do this | Do this |
 | --- | --- |
-| Let someone change the site | In **Settings**, **Collaborators**, add their GitHub account. They can then ask in plain words, edit entries, and merge. |
+| Let someone change the site | In **Settings**, **Collaborators**, add their GitHub account. They can then ask in plain words, edit entries, merge, and start a monthly review. |
 | Stop someone changing the site | Remove them from **Collaborators**. It takes effect at once. |
 | Undo a change | On GitHub, open **Commits**, find the change (each one names who made it), open it, and choose **Revert**. That publishes the earlier version again. |
 | Publish again by hand | Open **Actions**, choose **Publish**, and press **Run workflow**. Do this after the website's code has changed, or wait for the nightly run. |
 | See why a publish failed | Open **Issues**, or the failed run under **Actions**. |
 | Draft a request again | Open **Actions**, choose **Request**, press **Run workflow**, and give the issue's number. |
-| Run the monthly review now | Open **Actions**, choose **Monthly review**, and press **Run workflow**. Only the repository's owner can. |
-| Check that the monthly review still works | The same, with **Rehearsal** ticked. It hides the four newest papers from its own copy of the content, and opens an issue that says whether it found them again and how its drafts differ from the entries. Nothing on the website changes. |
+| Run the monthly review now | Open **Actions**, choose **Monthly review**, and press **Run workflow**. Anyone with write access can. **Run the review now** on the Website updates page opens that same GitHub page. |
+| Check that the monthly review still works | The same, with **Rehearsal** ticked. It hides the four newest papers that have an arXiv or DOI link from its own copy of the content, and opens an issue that says whether it found them again and how its drafts differ from the entries. Nothing on the website changes. |
 | A nightly or monthly run has stopped | GitHub pauses scheduled runs in a repository that has had no change for 60 days. Open **Actions**, choose the workflow, and press **Enable workflow**. |
 
 To be told when a publish fails or a monthly review arrives, press **Watch** on this repository
@@ -107,9 +109,16 @@ and choose **All Activity**.
 ### The monthly review
 
 On the first of each month the website checks itself and sends the manager a proposal. It
-looks for the group's papers that public indexes list and the site does not, for new talks and
-articles about the group in a list of feeds, for links that no longer work, and for entries
-that look out of date. Nothing it finds is published until a person approves it.
+looks for papers that public indexes list and the site does not, for new talks and articles
+about the group in a list of feeds, for links that no longer work, and for entries that look
+out of date. Nothing it finds is published until a person approves it.
+
+It finds a paper by its author. It asks two public indexes, OpenAlex and arXiv, for work from
+the last nine months: OpenAlex for everything filed under Prof. Corso's author ID there, arXiv
+for authors with his family name. From both it keeps only a paper that prints his name in one
+of the three spellings it knows. So a paper by a member of the group that does not list him as
+an author is not found, and neither is one the indexes have not caught up with. Ask for those
+in plain words (above).
 
 The proposal arrives as a pull request titled "Monthly review, <month>", under
 [Pull requests](https://github.com/kevinyjn1/corso-group-lab-website-content/pulls). In it:
@@ -183,10 +192,9 @@ If the repositories themselves are ever moved to another owner, four things need
 3. Publish once by hand. The website's address changes with the owner unless a university name
    already points to it.
 4. For the monthly review and the requests: change `CODE_REPOSITORY` in
-   `.github/workflows/monthly-review.yml` and `.github/workflows/request.yml` the same way, and
-   put the manager's GitHub name in the line of the monthly review that says who may start a
-   run. In the Claude Console, change the rule to name the repository's new owner, and check
-   that the IDs are still under this repository's variables.
+   `.github/workflows/monthly-review.yml` and `.github/workflows/request.yml` the same way. In
+   the Claude Console, change the rule to name the repository's new owner, and check that the
+   IDs are still under this repository's variables.
 
 ## How it is kept safe
 
@@ -227,9 +235,9 @@ same line:
 - **No key is stored.** The one job that asks the model signs in through GitHub's word for the
   run, described above. The job that can write to this repository cannot reach the model, and
   the job that can reach the model cannot write.
-- **Only the group can spend.** The monthly review runs on its schedule or when the owner starts
-  it. A request is drafted only when the person asking has write access here; anyone else's
-  issue is left alone.
+- **Only the group can spend.** The monthly review runs on its schedule or when someone with
+  write access starts it. A request is drafted only when the person asking has write access
+  here; anyone else's issue is left alone.
 
 ## The files
 

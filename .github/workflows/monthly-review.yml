@@ -5,10 +5,10 @@ name: Monthly review
 #
 # It runs in three steps, each with only the access it needs:
 #
-# 1. Look. Plain scripts ask public indexes for the group's new papers, read a list of feeds
-#    for new talks and articles, try every link on the site, and read the entries for signs of
-#    age (a student listed as current well past the usual time, a course from terms gone by).
-#    No AI, no key, and no right to change anything.
+# 1. Look. Plain scripts ask public indexes for new papers that list Prof. Corso as an author,
+#    read a list of feeds for new talks and articles, try every link on the site, and read the
+#    entries for signs of age (a student listed as current past the year they expected to
+#    finish, a course from terms gone by). No AI, no key, and no right to change anything.
 # 2. Draft. An AI model is asked for the judgment calls: which research areas a new paper
 #    belongs to, which of the site's venues it appeared at, whether an item is really about the
 #    group, and one sentence on what a talk is about. The model has no tools: it cannot open a
@@ -26,25 +26,39 @@ name: Monthly review
 # which repository and branch is running, and the Claude API exchanges it for a pass that lasts
 # minutes (workload identity federation). The code asks for a new token each time it signs in.
 # The rule that allows this is made once in the Claude Console, for this repository's main
-# branch, and its two IDs, which are not secrets, are the repository variables
-# `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (Settings, Secrets and
-# variables, Actions, Variables). Without them the review still runs, and lists what it found
-# without drafting entries.
+# branch. The four IDs the Console shows for it, which are not secrets, are the repository
+# variables `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`,
+# `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID` (Settings, Secrets and variables,
+# Actions, Variables). The sign-in needs the first two, and sends the other two along when they
+# are set. Without the first two the review still runs, and lists what it found without
+# drafting entries.
 #
 # A rehearsal ("Run workflow", tick the box) is the test of all of it on a day when nothing new
 # has been published: the newest papers are hidden from the copy of the content the review
 # reads, and the report says whether it found them and how its drafts differ from the entries.
 
+# A run is named for what it is, so that the list of runs, and the Website updates page that
+# reads that list, can tell a rehearsal from a review. A run on the schedule has no inputs, and
+# is a review.
+run-name: ${{ inputs.rehearse && 'Rehearsal of the monthly review' || 'Monthly review' }}
+
 on:
   schedule:
     # The first of each month, at 09:17 UTC.
     - cron: '17 9 1 * *'
+  # By hand: Actions, Monthly review, Run workflow. GitHub offers that button, and the request
+  # behind it, only to accounts with write access to this repository, so whoever may change the
+  # website may also start a review. A run spends a little money on the AI model, and that is
+  # safe to leave to the same people: the rule in the Claude Console admits only a run on this
+  # repository's main branch, so neither a fork nor a copy of this file on another branch can
+  # spend the group's money, and one review runs at a time (see `concurrency`).
   workflow_dispatch:
     inputs:
       rehearse:
         description: >-
-          Rehearsal: hide the four newest papers from the review's own copy of the content, to
-          see whether it finds them again. Ends in a report, never in a proposal.
+          Rehearsal: hide the four newest papers that have an arXiv or DOI link from the review's
+          own copy of the content, to see whether it finds them again. Ends in a report, never in
+          a proposal.
         type: boolean
         default: false
 
@@ -62,10 +76,6 @@ env:
 jobs:
   find:
     name: Look for what is new or out of date
-    # A run spends a little money on the AI model, so only the schedule and this repository's
-    # owner may start one. When the repository moves to an organization, put the manager's
-    # GitHub name here in place of `github.repository_owner`.
-    if: github.event_name == 'schedule' || github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
